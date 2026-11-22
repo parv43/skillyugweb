@@ -747,25 +747,22 @@ export default function AdminDashboardClient() {
     }
   };
 
-  // Prompt Confirmation Modal for Sensitive Changes
+  // Prompt Confirmation Modal for Sensitive Changes (Blocking / Unblocking Students)
   const handleConfirmStudentUpdate = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStudent) return;
 
     const currentIsBlocked = Boolean(selectedStudent.feeStatus?.isBlocked);
     const isBlockingOrUnblocking = currentIsBlocked !== editIsBlocked;
-    const currentFee = selectedStudent.feeStatus?.totalFeeRupees;
-    const isFeeChanging = currentFee !== undefined && currentFee !== Number(editTotalFee);
-    const currentPaid = selectedStudent.feeStatus?.amountPaidRupees;
-    const isPaidChanging = currentPaid !== undefined && currentPaid !== Number(editAmountPaid);
 
-    if (isBlockingOrUnblocking || isFeeChanging || isPaidChanging) {
+    // Only blocking/unblocking requires administrator password confirmation
+    if (isBlockingOrUnblocking) {
       setConfirmDialog({
         isOpen: true,
-        title: editIsBlocked && !currentIsBlocked ? "Confirm Block Student" : "Confirm Student Update",
-        message: editIsBlocked && !currentIsBlocked
+        title: editIsBlocked ? "Confirm Block Student" : "Confirm Unblock Student",
+        message: editIsBlocked
           ? `Are you sure you want to block ${selectedStudent.name}? They will immediately lose access to live sessions.`
-          : `Are you sure you want to apply these fee or access modifications to ${selectedStudent.name}?`,
+          : `Are you sure you want to unblock ${selectedStudent.name}? Their live class access will be restored.`,
         requiresPassword: true,
         onConfirm: (adminPassword) => {
           setConfirmDialog(null);
@@ -773,6 +770,7 @@ export default function AdminDashboardClient() {
         },
       });
     } else {
+      // Fee changes, days allowed, deadline, and profile details save directly
       executeStudentUpdate();
     }
   };
@@ -2659,7 +2657,16 @@ export default function AdminDashboardClient() {
                       min="1"
                       max="90"
                       value={editDaysAllowed}
-                      onChange={(e) => setEditDaysAllowed(Math.max(1, parseInt(e.target.value) || 1))}
+                      onChange={(e) => {
+                        const days = Math.max(1, parseInt(e.target.value) || 1);
+                        setEditDaysAllowed(days);
+                        if (selectedStudent) {
+                          const enrollTime = new Date(selectedStudent.created_at || Date.now()).getTime();
+                          const baseTime = isNaN(enrollTime) || enrollTime < 100000 ? Date.now() : enrollTime;
+                          const calculatedDate = new Date(baseTime + days * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+                          setEditPaymentDeadline(calculatedDate);
+                        }
+                      }}
                       className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 outline-none focus:ring-2 focus:ring-[#0060aa] text-slate-900 dark:text-white"
                     />
                   </div>

@@ -183,16 +183,18 @@ export async function POST(request: NextRequest) {
     }
 
     // ── Sensitive Actions Re-Authentication Check ──
-    const isSensitive =
+    // Retain re-authentication strictly for sensitive actions: blocking/unblocking students
+    // and password resets (handled in its dedicated subroutine above).
+    // Updating course fees, amount paid, remaining balance, days allowed, and payment deadlines
+    // does NOT require secondary password re-authentication for authorized admins.
+    const isBlockAction =
       actionType === "BLOCK" ||
       actionType === "UNBLOCK" ||
-      actionType === "UPDATE_FEE" ||
       (actionType === "UPDATE_ALL" &&
-        (typeof body.totalFeeRupees === "number" ||
-          typeof body.amountPaidRupees === "number" ||
-          typeof body.isBlocked === "boolean"));
+        typeof body.isBlocked === "boolean" &&
+        body.isBlocked !== Boolean(currentStatus.isBlocked));
 
-    if (isSensitive) {
+    if (isBlockAction) {
       const reauth = await verifyAdminReauthentication({
         adminProfile,
         adminPassword: body.adminPassword,
@@ -200,7 +202,7 @@ export async function POST(request: NextRequest) {
 
       if (!reauth.success) {
         return NextResponse.json(
-          { error: reauth.error || "Admin re-authentication is required to authorize this sensitive action." },
+          { error: reauth.error || "Admin re-authentication is required to block or unblock students." },
           { status: 403 }
         );
       }
@@ -235,7 +237,7 @@ export async function POST(request: NextRequest) {
       bookingUpdates.grade_class = body.gradeClass.trim();
     }
 
-    if (actionType === "BLOCK") {
+    if (actionType === "BLOCK" || (actionType === "UPDATE_ALL" && body.isBlocked === true && !currentStatus.isBlocked)) {
       auditAction = "BLOCK_STUDENT";
       const blockReason = typeof body.blockReason === "string" ? body.blockReason.trim() : "Restricted by administrator";
       updates.isBlocked = true;
@@ -243,7 +245,7 @@ export async function POST(request: NextRequest) {
       prevVal = currentStatus.isBlocked ? "Blocked" : "Active / Unblocked";
       newVal = `Blocked (Reason: ${blockReason})`;
       notes = `Student ${booking.name} was blocked from class-link access by ${adminProfile.adminName}.`;
-    } else if (actionType === "UNBLOCK") {
+    } else if (actionType === "UNBLOCK" || (actionType === "UPDATE_ALL" && body.isBlocked === false && currentStatus.isBlocked)) {
       auditAction = "UNBLOCK_STUDENT";
       updates.isBlocked = false;
       updates.blockReason = undefined;
@@ -260,8 +262,17 @@ export async function POST(request: NextRequest) {
       newVal = `Father: ${fatherName}, Mother: ${motherName}`;
       notes = `Updated parent names for student ${booking.name}.`;
     } else {
-      // UPDATE_FEE or UPDATE_ALL
-      auditAction = isSensitive ? "UPDATE_STUDENT_FEE" : "UPDATE_STUDENT_PROFILE";
+      // UPDATE_FEE or UPDATE_ALL (without block toggle)
+      const isFeeOrDeadlineUpdate =
+        typeof body.totalFeeRupees === "number" ||
+        typeof body.amountPaidRupees === "number" ||
+        typeof body.daysAllowed === "number" ||
+        Boolean(body.paymentDeadline);
+
+      auditAction = isFeeOrDeadlineUpdate ? "UPDATE_STUDENT_FEE" : "UPDATE_STUDENT_PROFILE";
+    }
+
+    if (actionType === "UPDATE_FEE" || actionType === "UPDATE_ALL") {
       if (typeof body.totalFeeRupees === "number") {
         updates.totalFeeRupees = Math.max(0, Math.round(body.totalFeeRupees));
       }
@@ -292,9 +303,11 @@ export async function POST(request: NextRequest) {
       const newBal = Math.max(0, newTotal - newPaid);
       updates.remainingBalanceRupees = newBal;
 
-      prevVal = `Total: ₹${currentStatus.totalFeeRupees}, Paid: ₹${currentStatus.amountPaidRupees}, Balance: ₹${currentStatus.remainingBalanceRupees}, Deadline: ${currentStatus.paymentDeadline?.split("T")[0]}`;
-      newVal = `Total: ₹${newTotal}, Paid: ₹${newPaid}, Balance: ₹${newBal}, Deadline: ${(updates.paymentDeadline || currentStatus.paymentDeadline)?.split("T")[0]}`;
-      notes = `Admin ${adminProfile.adminName} updated profile/fee parameters for ${bookingUpdates.name || booking.name}.`;
+      if (auditAction === "UPDATE_STUDENT_FEE" || auditAction === "UPDATE_STUDENT_PROFILE") {
+        prevVal = `Total: ₹${currentStatus.totalFeeRupees}, Paid: ₹${currentStatus.amountPaidRupees}, Balance: ₹${currentStatus.remainingBalanceRupees}, Deadline: ${currentStatus.paymentDeadline?.split("T")[0]}`;
+        newVal = `Total: ₹${newTotal}, Paid: ₹${newPaid}, Balance: ₹${newBal}, Deadline: ${(updates.paymentDeadline || currentStatus.paymentDeadline)?.split("T")[0]}`;
+        notes = `Admin ${adminProfile.adminName} updated profile/fee parameters for ${bookingUpdates.name || booking.name}.`;
+      }
     }
 
     // Save slot_bookings updates if any
