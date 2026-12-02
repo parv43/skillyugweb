@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { getAuthRedirectUrl } from "@/lib/authUrls"
 import { validateEmail } from "@/lib/emailValidation"
+import { isEmailTeacher } from "@/lib/teacherPortal"
 
 export const runtime = "nodejs"
 
@@ -84,6 +85,12 @@ export async function POST(request: Request) {
     const withinEmailLimit = recordAttempt(emailAttempts, email, MAX_EMAIL_ATTEMPTS)
 
     if (!withinIpLimit || !withinEmailLimit) {
+      await enforceMinimumDuration(startedAt)
+      return NextResponse.json({ success: true, message: GENERIC_MESSAGE })
+    }
+
+    // Teachers cannot use self-service forgot-password; only Admins reset teacher passwords.
+    if (await isEmailTeacher(email)) {
       await enforceMinimumDuration(startedAt)
       return NextResponse.json({ success: true, message: GENERIC_MESSAGE })
     }

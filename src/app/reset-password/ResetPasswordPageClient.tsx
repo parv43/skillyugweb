@@ -16,6 +16,7 @@ export default function ResetPasswordPageClient() {
   const [loading, setLoading] = useState(false)
   const [checkingSession, setCheckingSession] = useState(true)
   const [hasRecoverySession, setHasRecoverySession] = useState(false)
+  const [isTeacherSession, setIsTeacherSession] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
@@ -28,7 +29,12 @@ export default function ResetPasswordPageClient() {
       } = await supabase.auth.getSession()
 
       if (mounted) {
-        setHasRecoverySession(Boolean(session))
+        const isTeacher = session?.user?.user_metadata?.role === "teacher"
+        setIsTeacherSession(Boolean(isTeacher))
+        setHasRecoverySession(Boolean(session) && !isTeacher)
+        if (isTeacher) {
+          setErrorMsg("Teacher passwords are managed exclusively by administrators.")
+        }
         setCheckingSession(false)
       }
     }
@@ -39,7 +45,12 @@ export default function ResetPasswordPageClient() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (mounted) {
-        setHasRecoverySession(Boolean(session))
+        const isTeacher = session?.user?.user_metadata?.role === "teacher"
+        setIsTeacherSession(Boolean(isTeacher))
+        setHasRecoverySession(Boolean(session) && !isTeacher)
+        if (isTeacher) {
+          setErrorMsg("Teacher passwords are managed exclusively by administrators.")
+        }
         setCheckingSession(false)
       }
     })
@@ -54,6 +65,11 @@ export default function ResetPasswordPageClient() {
     event.preventDefault()
     setErrorMsg("")
     setSuccessMsg("")
+
+    if (isTeacherSession) {
+      setErrorMsg("Teacher passwords are managed exclusively by administrators.")
+      return
+    }
 
     if (!hasRecoverySession) {
       setErrorMsg("Your reset session is no longer valid. Request a fresh reset link.")

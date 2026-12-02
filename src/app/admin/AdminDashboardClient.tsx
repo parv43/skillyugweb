@@ -48,6 +48,7 @@ import {
   formatScheduleDisplayDate,
   type CohortScheduleConfig,
 } from "@/lib/bootcamp3Config";
+import TeacherManagementTab from "@/components/admin/TeacherManagementTab";
 
 interface StudentFeeStatus {
   email: string;
@@ -174,7 +175,7 @@ export default function AdminDashboardClient() {
   const [certsUnlocked, setCertsUnlocked] = useState(false);
 
   // Tab State
-  const [activeTab, setActiveTab] = useState<"students" | "recordings" | "certificates" | "audit">("students");
+  const [activeTab, setActiveTab] = useState<"students" | "recordings" | "certificates" | "teachers" | "audit">("students");
   const [searchQuery, setSearchQuery] = useState("");
 
   // Meet Link State (Bootcamp 3.0)
@@ -1714,6 +1715,18 @@ export default function AdminDashboardClient() {
               Certificates ({issuedCerts.length})
             </button>
 
+            <button
+              onClick={() => setActiveTab("teachers")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                activeTab === "teachers"
+                  ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-md"
+                  : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5"
+              }`}
+            >
+              <GraduationCap className="w-4 h-4" />
+              Teachers
+            </button>
+
             {isBootcamp3 && (
               <button
                 onClick={() => setActiveTab("audit")}
@@ -2345,6 +2358,15 @@ export default function AdminDashboardClient() {
               </div>
             </div>
           </div>
+        )}
+
+        {/* Tab 3.5: Teacher Management & Class Reports */}
+        {activeTab === "teachers" && (
+          <TeacherManagementTab
+            batchId={batch.id}
+            batchName={batch.label || batch.name}
+            students={students}
+          />
         )}
 
         {/* Tab 4: Audit Trail (Bootcamp 3.0) */}
