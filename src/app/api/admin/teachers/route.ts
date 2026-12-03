@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createSupabaseAdmin } from "@/lib/adminAuth";
+import {
+  createSupabaseAdmin,
+  BOOTCAMP_2_ADMIN_EMAILS,
+  BOOTCAMP_3_ADMIN_EMAILS,
+  SUPER_ADMIN_EMAILS,
+} from "@/lib/adminAuth";
 import { validateEmail } from "@/lib/emailValidation";
 import {
   requireBatchAdmin,
@@ -8,6 +13,23 @@ import {
 } from "@/lib/teacherPortal";
 
 export const runtime = "nodejs";
+
+async function findAuthUserByEmail(
+  admin: ReturnType<typeof createSupabaseAdmin>,
+  email: string
+) {
+  let page = 1;
+  const perPage = 1000;
+  while (true) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
+    if (error || !data?.users?.length) break;
+    const matched = data.users.find((u) => normalizeTeacherEmail(u.email) === email);
+    if (matched) return matched;
+    if (data.users.length < perPage) break;
+    page += 1;
+  }
+  return null;
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -136,6 +158,7 @@ export async function POST(request: NextRequest) {
       const name = typeof body.name === "string" ? body.name.trim() : "";
       const email = normalizeTeacherEmail(body.email);
       const password = typeof body.password === "string" ? body.password : "";
+      const linkExisting = body.linkExisting === true;
 
       if (!name || name.length < 2) {
         return NextResponse.json(
@@ -152,53 +175,170 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      // 1. Check if this email already belongs to a Teacher (active or inactive, any batch)
+      const { data: existingTeacherByEmail } = await admin
+        .from("teachers")
+        .select("id")
+        .eq("email", email)
+        .maybeSingle();
+
+      if (existingTeacherByEmail) {
+        return NextResponse.json({ error: "Teacher already exists" }, { status: 409 });
+      }
+
+      // 2. Check if an Auth account already exists for this email (paginated)
+      const matchedAuthUser = await findAuthUserByEmail(admin, email);
+
+      // 3. Enforce role compatibility across Admin & Student accounts
+      const isStaticAdminEmail =
+        BOOTCAMP_2_ADMIN_EMAILS.includes(email) ||
+        BOOTCAMP_3_ADMIN_EMAILS.includes(email) ||
+        SUPER_ADMIN_EMAILS.includes(email);
+
+      if (isStaticAdminEmail) {
+        return NextResponse.json(
+          {
+            error: `Email "${email}" belongs to an administrator account and cannot be linked as a teacher.`,
+          },
+          { status: 409 }
+        );
+      }
+
+      if (matchedAuthUser) {
+        const [teacherByUserRes, adminRowRes, studentByUserRes, studentByEmailRes] =
+          await Promise.all([
+            admin
+              .from("teachers")
+              .select("id")
+              .eq("user_id", matchedAuthUser.id)
+              .maybeSingle(),
+            admin
+              .from("admins")
+              .select("id")
+              .eq("user_id", matchedAuthUser.id)
+              .maybeSingle(),
+            admin
+              .from("slot_bookings")
+              .select("email")
+              .eq("user_id", matchedAuthUser.id)
+              .limit(1)
+              .maybeSingle(),
+            admin
+              .from("slot_bookings")
+              .select("email")
+              .eq("email", email)
+              .limit(1)
+              .maybeSingle(),
+          ]);
+
+        if (teacherByUserRes.data) {
+          return NextResponse.json({ error: "Teacher already exists" }, { status: 409 });
+        }
+
+        if (adminRowRes.data) {
+          return NextResponse.json(
+            {
+              error: `Email "${email}" belongs to an administrator account and cannot be linked as a teacher.`,
+            },
+            { status: 409 }
+          );
+        }
+
+        const isExplicitStudentMeta = matchedAuthUser.user_metadata?.role === "student";
+        if (studentByUserRes.data || studentByEmailRes.data || isExplicitStudentMeta) {
+          return NextResponse.json(
+            {
+              error: `Email "${email}" belongs to an existing student account and cannot be converted into a teacher.`,
+            },
+            { status: 409 }
+          );
+        }
+
+        // Existing Auth user is role-compatible; require explicit link confirmation so credentials are never overwritten
+        if (!linkExisting) {
+          return NextResponse.json(
+            {
+              error: `An account with email "${email}" already exists. Confirm to link this existing user to a teacher profile without modifying their password.`,
+              canLinkExisting: true,
+              existingAuthUser: {
+                email,
+                existingName:
+                  (matchedAuthUser.user_metadata?.full_name as string) ||
+                  (matchedAuthUser.user_metadata?.name as string) ||
+                  email,
+              },
+            },
+            { status: 409 }
+          );
+        }
+
+        // Link existing Auth user to new teacher profile WITHOUT modifying password/credentials
+        const { data: linkedTeacher, error: linkErr } = await admin
+          .from("teachers")
+          .insert([
+            {
+              user_id: matchedAuthUser.id,
+              batch_id: targetBatchId,
+              name,
+              email,
+              is_active: true,
+              created_by_admin_email: adminProfile.email,
+            },
+          ])
+          .select("*")
+          .single();
+
+        if (linkErr || !linkedTeacher) {
+          if (linkErr?.code === "23505") {
+            return NextResponse.json({ error: "Teacher already exists" }, { status: 409 });
+          }
+          return NextResponse.json(
+            { error: linkErr?.message || "Failed to link existing user to teacher profile." },
+            { status: 500 }
+          );
+        }
+
+        return NextResponse.json({
+          success: true,
+          linkedExisting: true,
+          teacher: {
+            id: linkedTeacher.id,
+            userId: linkedTeacher.user_id,
+            batchId: linkedTeacher.batch_id,
+            name: linkedTeacher.name,
+            email: linkedTeacher.email,
+            isActive: Boolean(linkedTeacher.is_active),
+            createdAt: linkedTeacher.created_at,
+            updatedAt: linkedTeacher.updated_at,
+            assignedStudents: [],
+            reportCount: 0,
+          },
+          message: `Existing account "${email}" linked to teacher profile "${name}" without altering existing credentials.`,
+        });
+      }
+
+      // Check slot_bookings by email even if no Auth user matched
+      const { data: existingStudentBooking } = await admin
+        .from("slot_bookings")
+        .select("email")
+        .eq("email", email)
+        .limit(1)
+        .maybeSingle();
+
+      if (existingStudentBooking) {
+        return NextResponse.json(
+          {
+            error: `Email "${email}" belongs to an existing student enrollment and cannot be used for a teacher.`,
+          },
+          { status: 409 }
+        );
+      }
+
+      // Brand-new email: password is required to create Auth account + teacher profile
       if (!password || password.length < 6) {
         return NextResponse.json(
           { error: "Initial teacher password must be at least 6 characters." },
           { status: 400 }
-        );
-      }
-
-      // Prevent collisions with existing teachers, students, or admins
-      const [existingTeacherRes, existingStudentRes] = await Promise.all([
-        admin.from("teachers").select("id").eq("email", email).maybeSingle(),
-        admin.from("slot_bookings").select("email").eq("email", email).limit(1).maybeSingle(),
-      ]);
-
-      if (existingTeacherRes.data) {
-        return NextResponse.json(
-          { error: `A teacher profile with email "${email}" already exists.` },
-          { status: 409 }
-        );
-      }
-
-      if (existingStudentRes.data) {
-        return NextResponse.json(
-          { error: `Email "${email}" belongs to an existing student enrollment and cannot be reused for a teacher.` },
-          { status: 409 }
-        );
-      }
-
-      // Check existing Auth users for admin collision
-      const { data: usersPage } = await admin.auth.admin.listUsers({ perPage: 1000 });
-      const matchedAuthUser = usersPage?.users?.find(
-        (u) => normalizeTeacherEmail(u.email) === email
-      );
-      if (matchedAuthUser) {
-        const { data: adminRow } = await admin
-          .from("admins")
-          .select("id")
-          .eq("user_id", matchedAuthUser.id)
-          .maybeSingle();
-        if (adminRow) {
-          return NextResponse.json(
-            { error: `Email "${email}" belongs to an administrator account.` },
-            { status: 409 }
-          );
-        }
-        return NextResponse.json(
-          { error: `An authentication account with email "${email}" already exists.` },
-          { status: 409 }
         );
       }
 
@@ -246,6 +386,7 @@ export async function POST(request: NextRequest) {
 
       return NextResponse.json({
         success: true,
+        linkedExisting: false,
         teacher: {
           id: insertedTeacher.id,
           userId: insertedTeacher.user_id,

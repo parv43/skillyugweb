@@ -23,20 +23,37 @@ export default function ResetPasswordPageClient() {
   useEffect(() => {
     let mounted = true
 
+    async function checkSessionRole(session: { access_token?: string; user?: { user_metadata?: Record<string, unknown> } } | null) {
+      if (!mounted) return
+      let isTeacher = session?.user?.user_metadata?.role === "teacher"
+
+      // Also check server-side teacher registry in case an existing Auth account was linked without changing user_metadata
+      if (!isTeacher && session?.access_token) {
+        try {
+          const res = await fetch("/api/teacher/me", {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+            cache: "no-store",
+          })
+          if (res.ok) isTeacher = true
+        } catch {
+          // Ignore network error
+        }
+      }
+
+      if (!mounted) return
+      setIsTeacherSession(Boolean(isTeacher))
+      setHasRecoverySession(Boolean(session) && !isTeacher)
+      if (isTeacher) {
+        setErrorMsg("Teacher passwords are managed exclusively by administrators.")
+      }
+      setCheckingSession(false)
+    }
+
     async function loadSession() {
       const {
         data: { session },
       } = await supabase.auth.getSession()
-
-      if (mounted) {
-        const isTeacher = session?.user?.user_metadata?.role === "teacher"
-        setIsTeacherSession(Boolean(isTeacher))
-        setHasRecoverySession(Boolean(session) && !isTeacher)
-        if (isTeacher) {
-          setErrorMsg("Teacher passwords are managed exclusively by administrators.")
-        }
-        setCheckingSession(false)
-      }
+      await checkSessionRole(session)
     }
 
     loadSession()
@@ -44,15 +61,7 @@ export default function ResetPasswordPageClient() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (mounted) {
-        const isTeacher = session?.user?.user_metadata?.role === "teacher"
-        setIsTeacherSession(Boolean(isTeacher))
-        setHasRecoverySession(Boolean(session) && !isTeacher)
-        if (isTeacher) {
-          setErrorMsg("Teacher passwords are managed exclusively by administrators.")
-        }
-        setCheckingSession(false)
-      }
+      checkSessionRole(session)
     })
 
     return () => {

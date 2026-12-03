@@ -120,7 +120,7 @@ export default function TeacherManagementTab({
   const [expandedReportIds, setExpandedReportIds] = useState<Record<string, boolean>>({});
   const [expandedHistoryIds, setExpandedHistoryIds] = useState<Record<string, boolean>>({});
 
-  // Add Teacher Modal
+  // Add / Link Teacher Modal
   const [showAddModal, setShowAddModal] = useState(false);
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
@@ -128,6 +128,10 @@ export default function TeacherManagementTab({
   const [showNewPwd, setShowNewPwd] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState("");
+  const [linkCandidate, setLinkCandidate] = useState<{
+    email: string;
+    existingName: string;
+  } | null>(null);
 
   // Assign Students Modal
   const [assignTeacher, setAssignTeacher] = useState<AdminTeacherItem | null>(null);
@@ -218,6 +222,9 @@ export default function TeacherManagementTab({
     e.preventDefault();
     setCreateError("");
     setIsCreating(true);
+    const shouldLinkExisting = Boolean(
+      linkCandidate && linkCandidate.email === newEmail.trim().toLowerCase()
+    );
     try {
       const token = await getToken();
       const res = await fetch("/api/admin/teachers", {
@@ -231,11 +238,20 @@ export default function TeacherManagementTab({
           batchId,
           name: newName.trim(),
           email: newEmail.trim(),
-          password: newPassword,
+          ...(shouldLinkExisting
+            ? { linkExisting: true }
+            : { password: newPassword }),
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to create teacher.");
+      if (!res.ok) {
+        if (data.canLinkExisting && data.existingAuthUser) {
+          setLinkCandidate(data.existingAuthUser);
+          setCreateError("");
+          return;
+        }
+        throw new Error(data.error || "Failed to create teacher.");
+      }
 
       setTeachers((prev) => [data.teacher, ...prev]);
       setStatusMsg({ type: "success", message: data.message });
@@ -243,6 +259,7 @@ export default function TeacherManagementTab({
       setNewName("");
       setNewEmail("");
       setNewPassword("");
+      setLinkCandidate(null);
     } catch (err: unknown) {
       setCreateError(err instanceof Error ? err.message : "Error creating teacher.");
     } finally {
@@ -444,6 +461,7 @@ export default function TeacherManagementTab({
           onClick={() => {
             setShowAddModal(true);
             setCreateError("");
+            setLinkCandidate(null);
           }}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#0060aa] to-[#ff8b12] hover:from-[#005291] hover:to-[#e0770b] text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
         >
@@ -938,17 +956,20 @@ export default function TeacherManagementTab({
         </div>
       )}
 
-      {/* Modal: Add Teacher */}
+      {/* Modal: Add / Link Teacher */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="w-full max-w-md bg-white dark:bg-[#0a0f1c] rounded-3xl border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between">
               <h3 className="text-base font-black text-slate-900 dark:text-white">
-                Create Teacher Profile
+                {linkCandidate ? "Link Existing User as Teacher" : "Create Teacher Profile"}
               </h3>
               <button
                 type="button"
-                onClick={() => setShowAddModal(false)}
+                onClick={() => {
+                  setShowAddModal(false);
+                  setLinkCandidate(null);
+                }}
                 className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -959,6 +980,15 @@ export default function TeacherManagementTab({
               {createError && (
                 <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs font-bold text-rose-600 dark:text-rose-400">
                   {createError}
+                </div>
+              )}
+
+              {linkCandidate && (
+                <div className="p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-xs text-[#0060aa] dark:text-blue-300 space-y-1">
+                  <p className="font-bold">Existing account detected</p>
+                  <p>
+                    <span className="font-semibold">{linkCandidate.email}</span> ({linkCandidate.existingName}) already exists in Authentication. Linking creates the teacher profile without altering their existing password or credentials.
+                  </p>
                 </div>
               )}
 
@@ -983,41 +1013,49 @@ export default function TeacherManagementTab({
                 <input
                   type="email"
                   value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
+                  onChange={(e) => {
+                    setNewEmail(e.target.value);
+                    if (linkCandidate) setLinkCandidate(null);
+                  }}
                   placeholder="teacher@example.com"
                   required
                   className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 outline-none focus:ring-2 focus:ring-[#0060aa] text-slate-900 dark:text-white"
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Initial Password
-                </label>
-                <div className="relative">
-                  <input
-                    type={showNewPwd ? "text" : "password"}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Minimum 6 characters"
-                    minLength={6}
-                    required
-                    className="w-full px-3.5 py-2.5 pr-10 text-xs rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 outline-none focus:ring-2 focus:ring-[#0060aa] text-slate-900 dark:text-white"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPwd((prev) => !prev)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 cursor-pointer"
-                  >
-                    {showNewPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  </button>
+              {!linkCandidate && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Initial Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showNewPwd ? "text" : "password"}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Minimum 6 characters"
+                      minLength={6}
+                      required
+                      className="w-full px-3.5 py-2.5 pr-10 text-xs rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 outline-none focus:ring-2 focus:ring-[#0060aa] text-slate-900 dark:text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPwd((prev) => !prev)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 cursor-pointer"
+                    >
+                      {showNewPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowAddModal(false)}
+                  onClick={() => {
+                    setShowAddModal(false);
+                    setLinkCandidate(null);
+                  }}
                   className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
                 >
                   Cancel
@@ -1028,7 +1066,7 @@ export default function TeacherManagementTab({
                   className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#0060aa] to-[#ff8b12] text-white text-xs font-bold shadow-md disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
                 >
                   {isCreating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  Create Teacher
+                  {linkCandidate ? "Link Existing User" : "Create Teacher"}
                 </button>
               </div>
             </form>
