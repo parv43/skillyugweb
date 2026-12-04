@@ -182,7 +182,7 @@ export function calculateStudentFeeStatus(
   if (isBlocked) {
     isLocked = true;
     lockReason = blockReason || "Access has been restricted by an administrator. Please contact support.";
-  } else if (remainingBalanceRupees > 0 || isDeadlineExpired) {
+  } else if (remainingBalanceRupees > 0 && isDeadlineExpired) {
     isLocked = true;
     lockReason = "Please pay your remaining course fee to access the live class link.";
   }
