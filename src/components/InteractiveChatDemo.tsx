@@ -1,204 +1,405 @@
 "use client"
 
 import React, { useState, useRef, useEffect } from "react"
-
-import { Bot, User, Send, Sparkles } from "lucide-react"
-
+import Link from "next/link"
+import {
+  Bot,
+  User,
+  Send,
+  Phone,
+  ArrowLeft,
+  ChevronRight,
+  GraduationCap,
+  IndianRupee,
+  Clock,
+  Users,
+  Rocket,
+  CalendarCheck,
+  RotateCcw,
+  type LucideIcon,
+} from "lucide-react"
+import {
+  ADVISOR_TEL_HREF,
+  PARENT_ASSISTANT_CATEGORIES,
+  matchParentAssistantResponse,
+  type AssistantAction,
+  type CategoryId,
+} from "@/lib/parentAssistant"
 
 interface InteractiveChatDemoProps {
   id?: string
 }
 
-export default function InteractiveChatDemo({ id = "ask-ai" }: InteractiveChatDemoProps) {
-  const [messages, setMessages] = useState([
-    {
-      role: "user",
-      content: "Hi! What exactly is Skillyug?"
-    },
-    {
-      role: "ai",
-      content: "Welcome! Skillyug teaches Class 5–9 students how to use advanced AI tools like ChatGPT, Claude, Knapkin, n8n, and Canva AI to build creative, real-world projects. I'm here to help you understand the program!"
-    }
-  ])
+interface ChatMessage {
+  role: "user" | "assistant"
+  content: string
+  action?: AssistantAction
+}
 
+const CATEGORY_ICONS: Record<CategoryId, LucideIcon> = {
+  curriculum: GraduationCap,
+  fees: IndianRupee,
+  schedule: Clock,
+  mentorship: Users,
+  outcomes: Rocket,
+  admissions: CalendarCheck,
+}
+
+const INITIAL_MESSAGES: ChatMessage[] = [
+  {
+    role: "assistant",
+    content:
+      "Welcome! Ask anything about SKILLYUG's Classes 5–9 programme—covering **curriculum**, **fees starting from ₹5,000**, **9 PM–10 PM** batch timings, **mentorship**, **projects**, or **admissions**. Pick a category above or type a question below.",
+  },
+]
+
+const INITIAL_FOLLOW_UPS = [
+  "What will my child learn?",
+  "What is the course fee?",
+]
+
+function renderFormattedText(content: string) {
+  const parts = content.split(/(\*\*[^*]+\*\*)/g)
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-slate-900 dark:text-white">
+          {part.slice(2, -2)}
+        </strong>
+      )
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>
+  })
+}
+
+export default function InteractiveChatDemo({ id = "ask-ai" }: InteractiveChatDemoProps) {
+  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES)
+  const [selectedCategoryId, setSelectedCategoryId] = useState<CategoryId | null>(null)
+  const [followUpQuestions, setFollowUpQuestions] = useState<string[]>(INITIAL_FOLLOW_UPS)
   const [inputVal, setInputVal] = useState("")
   const [isTyping, setIsTyping] = useState(false)
-  const messagesEndRef = useRef<HTMLDivElement>(null)
-  const chatContainerRef = useRef<HTMLDivElement>(null)
 
-  const scrollToBottom = () => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTo({
-        top: chatContainerRef.current.scrollHeight,
-        behavior: "smooth"
-      })
-    }
-  }
+  const chatContainerRef = useRef<HTMLDivElement>(null)
+  const inputFormRef = useRef<HTMLFormElement>(null)
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const hasInteractedRef = useRef(false)
 
   useEffect(() => {
-    scrollToBottom()
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!hasInteractedRef.current) return
+    const container = chatContainerRef.current
+    if (!container) return
+    container.scrollTo({
+      top: container.scrollHeight,
+      behavior: "smooth",
+    })
   }, [messages, isTyping])
 
-  const quickPrompts = [
-    "What exactly will my child learn?",
-    "Is this suitable for a Class 8 student?",
-    "What kind of projects do students build?",
-    "How do I reserve a bootcamp spot?"
-  ]
+  const selectedCategory =
+    PARENT_ASSISTANT_CATEGORIES.find((cat) => cat.id === selectedCategoryId) || null
 
-  const getMockAIResponse = (input: string) => {
-    const text = input.toLowerCase()
+  const handleSend = (rawText: string) => {
+    const trimmed = rawText.trim()
+    if (!trimmed || isTyping) return
 
-    // Specific match: "what exactly will my child learn?"
-    if (
-      (text.includes("exactly") && text.includes("learn")) ||
-      (text.includes("what") && text.includes("child") && text.includes("learn")) ||
-      (text.includes("what will") && text.includes("learn"))
-    ) {
-      return `Great question! Here's a sneak peek at what's covered across the bootcamp:\n\n📅 Week 1 — Introduction to AI\nStudents discover what AI really is, how it works in daily life, and get hands-on with fun AI activities.\n\n🔒 The full week-by-week curriculum (with all sub-topics and outcomes) is shared exclusively with enrolled students.\n\n👉 Enrol in the bootcamp to access the complete curriculum and secure your child's spot before seats fill up!`
-    }
-
-    if (text.includes("learn") || text.includes("tool") || text.includes("teach") || text.includes("curriculum")) {
-      return "Students learn practical AI skills: using ChatGPT for research and problem-solving, Claude for deeper analysis, Knapkin for creating visual diagrams, n8n for simple workflows, and Canva AI for creative presentations."
-    }
-    if (text.includes("age") || text.includes("class") || text.includes("who") || text.includes("old") || text.includes("suitable")) {
-      return "Skillyug is designed perfectly for students from Class 5 to 9. The lessons are easy enough for school students to understand, focusing on real-world practical AI usage."
-    }
-    if (text.includes("book") || text.includes("join") || text.includes("enroll") || text.includes("start") || text.includes("spot") || text.includes("reserve")) {
-      return "To secure your child's seat, use the Bootcamp page to reserve a spot. Seats are limited per batch!"
-    }
-    if (text.includes("project") || text.includes("build") || text.includes("create") || text.includes("make")) {
-      return "Students build real-world projects like automated workflows in n8n, AI-generated presentations with Canva AI, visual idea maps in Knapkin, and custom chatbots. It's heavily project-oriented!"
-    }
-    
-    // Off-topic fallback
-    return "I am here to help parents understand the Skillyug AI Bootcamp. Please ask questions related to the program or what students will learn."
-  }
-
-  const handleSend = (text: string) => {
-    if (!text.trim() || isTyping) return
-
-    // Add user message
-    setMessages(prev => [...prev, { role: "user", content: text }])
+    hasInteractedRef.current = true
+    setMessages((prev) => [...prev, { role: "user", content: trimmed }])
     setInputVal("")
     setIsTyping(true)
 
-    // Simulate AI thinking and responding
-    setTimeout(() => {
-      setMessages(prev => [
-        ...prev, 
-        { 
-          role: "ai", 
-          content: getMockAIResponse(text)
-        }
+    const reply = matchParentAssistantResponse(trimmed, selectedCategoryId)
+
+    timeoutRef.current = setTimeout(() => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: reply.answer,
+          action: reply.action,
+        },
       ])
+      if (reply.followUpQuestions.length > 0) {
+        setFollowUpQuestions(reply.followUpQuestions)
+      }
+      if (reply.categoryId && !selectedCategoryId) {
+        setSelectedCategoryId(reply.categoryId)
+      }
       setIsTyping(false)
-    }, 1500)
+    }, 450)
+  }
+
+  const handleReset = () => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current)
+    hasInteractedRef.current = false
+    setIsTyping(false)
+    setMessages(INITIAL_MESSAGES)
+    setSelectedCategoryId(null)
+    setFollowUpQuestions(INITIAL_FOLLOW_UPS)
+    setInputVal("")
+  }
+
+  const handleInputFocus = () => {
+    if (typeof window === "undefined" || window.innerWidth >= 768) return
+    setTimeout(() => {
+      inputFormRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
+    }, 180)
   }
 
   return (
-    <section id={id} className="relative w-full py-32 bg-transparent overflow-hidden border-t border-slate-200/60 dark:border-white/5">
-      
-      {/* Background Ambience */}
-      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#0060aa]/10 dark:bg-[#0060aa]/15 blur-[150px] rounded-full pointer-events-none" />
+    <section
+      id={id}
+      className="relative w-full scroll-mt-20 md:scroll-mt-24 pt-14 pb-36 md:py-24 bg-transparent overflow-x-clip border-t border-slate-200/60 dark:border-white/5"
+    >
+      {/* Restrained SKILLYUG Blue/Orange Ambient Glow */}
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] md:w-[760px] h-[520px] bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-[#0060aa]/8 via-[#ff8b12]/5 to-transparent dark:from-[#0060aa]/15 dark:via-[#ff8b12]/5 rounded-full pointer-events-none" />
 
-      <div className="text-center mb-10 px-6 max-w-3xl mx-auto relative z-20">
-        <h2 className="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 dark:text-transparent dark:bg-clip-text dark:bg-gradient-to-r dark:from-[#0060aa] dark:via-[#8b5cf6] dark:to-[#ff8b12] pb-2 mb-4 drop-shadow-sm tracking-tight">
-          Master the Art of Prompting
+      {/* Section Header */}
+      <div className="text-center mb-7 md:mb-10 px-5 sm:px-6 max-w-3xl mx-auto relative z-20">
+        <h2 className="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#0060aa] via-[#3b82f6] to-[#ff8b12] pb-1.5 mb-3 tracking-tight leading-tight">
+          Meet Your SKILLYUG Assistant
         </h2>
-        <p className="text-slate-600 dark:text-slate-400 text-lg md:text-xl font-light mb-4">
-          We don&apos;t just teach students what AI is. We teach them exactly how to talk to it to get professional results.
-        </p>
-        <p className="text-blue-600 dark:text-blue-400/80 text-sm font-semibold dark:font-medium tracking-wide">
-          Have questions about the bootcamp? Ask our AI assistant instantly.
+        <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base md:text-lg font-normal leading-relaxed max-w-2xl mx-auto">
+          Get instant answers about our Classes 5–9 programmes, fees, 9 PM–10 PM class timings, and admissions.
         </p>
       </div>
 
-      {/* Chat Interface Container */}
-      <div className="max-w-4xl mx-auto px-4 relative z-10">
-        <div className="w-full bg-card dark:bg-[#0a0f1c] rounded-3xl border border-slate-200 dark:border-white/10 shadow-[0_8px_30px_rgba(0,0,0,0.04)] dark:shadow-[0_0_50px_rgba(59,130,246,0.05)] overflow-hidden flex flex-col h-[600px] dark:cyber-glow">
-          
-          {/* Header */}
-          <div className="flex items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-white/5 bg-background/50 dark:bg-white/[0.02]">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-purple-600 flex items-center justify-center shadow-[0_0_10px_rgba(139,92,246,0.2)] dark:shadow-[0_0_10px_rgba(139,92,246,0.3)]">
-              <Sparkles className="w-4 h-4 text-white" />
+      {/* Parent Assistant Container */}
+      <div className="max-w-4xl mx-auto px-3.5 sm:px-6 relative z-10">
+        <div className="w-full bg-white/95 dark:bg-[#0a0f1c]/95 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-[0_8px_30px_rgba(0,0,0,0.05)] dark:shadow-[0_0_40px_rgba(0,96,170,0.08)] overflow-hidden flex flex-col">
+          {/* Assistant Header Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-6 py-3.5 border-b border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.02]">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0060aa] to-[#ff8b12] flex items-center justify-center shrink-0 shadow-sm text-white">
+                <Bot className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-slate-900 dark:text-white font-bold text-sm sm:text-base leading-tight truncate">
+                  SKILLYUG Parent Assistant
+                </h3>
+                <p className="text-xs font-normal text-slate-500 dark:text-slate-400 truncate">
+                  Programmes, fees &amp; batch guidance
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-slate-800 dark:text-slate-200 font-bold text-sm tracking-wide">Interactive AI Assistant</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Skillyug Simulator</p>
-            </div>
-          </div>
 
-          {/* Chat History Container */}
-          <div 
-            ref={chatContainerRef}
-            className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800 scrollbar-track-transparent"
-          >
-              {messages.map((msg, i) => (
-                <div 
-                  key={i}
-                  className={`flex gap-4 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+            <div className="flex items-center gap-2 shrink-0">
+              {messages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                  aria-label="Reset conversation"
                 >
-                  {/* AI Avatar */}
-                  {msg.role === 'ai' && (
-                    <div className="w-10 h-10 shrink-0 rounded-full bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 flex items-center justify-center mt-1 text-blue-600 dark:text-blue-400">
-                      <Bot className="w-5 h-5" />
-                    </div>
-                  )}
-
-                  {/* Message Bubble */}
-                  <div className={`max-w-[80%] rounded-2xl p-5 ${
-                    msg.role === 'user' 
-                      ? 'bg-blue-500 text-white rounded-tr-none shadow-sm dark:bg-blue-600/20 dark:border dark:border-blue-500/30 dark:text-blue-50 dark:shadow-none' 
-                      : 'bg-background border border-slate-200/60 dark:bg-white/5 dark:border-white/10 text-slate-800 dark:text-slate-300 rounded-tl-none'
-                  }`}>
-                    <p className="text-sm md:text-base leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-                  </div>
-
-                  {/* User Avatar */}
-                  {msg.role === 'user' && (
-                    <div className="w-10 h-10 shrink-0 rounded-full bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 flex items-center justify-center mt-1 text-purple-600 dark:text-purple-400">
-                      <User className="w-5 h-5" />
-                    </div>
-                  )}
-                </div>
-              ))}
-
-              {/* Typing Indicator — CSS bounce replaces framer-motion */}
-              {isTyping && (
-                <div className="flex gap-4">
-                  <div className="w-10 h-10 shrink-0 rounded-full bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 flex items-center justify-center mt-1 text-blue-600 dark:text-blue-400">
-                    <Bot className="w-5 h-5" />
-                  </div>
-                  <div className="bg-background border border-slate-200/60 dark:bg-white/5 dark:border-white/10 rounded-2xl rounded-tl-none p-5 flex items-center gap-2 pr-6">
-                    <span className="w-2 h-2 bg-blue-500 dark:bg-blue-400 rounded-full animate-bounce-dot-1" />
-                    <span className="w-2 h-2 bg-blue-500 dark:bg-blue-400 rounded-full animate-bounce-dot-2" />
-                    <span className="w-2 h-2 bg-blue-500 dark:bg-blue-400 rounded-full animate-bounce-dot-3" />
-                  </div>
-                </div>
-              )}
-            <div ref={messagesEndRef} />
-          </div>
-
-          {/* Input Area */}
-          <div className="p-4 bg-background/50 dark:bg-white/[0.02] border-t border-slate-100 dark:border-white/5">
-            
-            {/* Quick Prompts */}
-            <div className="flex flex-wrap gap-2 mb-4">
-              {quickPrompts.map((prompt, i) => (
-                <button 
-                  key={i}
-                  onClick={() => handleSend(prompt)}
-                  disabled={isTyping}
-                  className="px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 dark:text-slate-300 bg-card dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10 hover:border-blue-400/50 dark:hover:border-blue-400/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-                >
-                  {prompt}
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Reset</span>
                 </button>
-              ))}
-            </div>
+              )}
 
-            {/* Input Box */}
-            <form 
+              <a
+                href={ADVISOR_TEL_HREF}
+                className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-xs font-semibold text-white bg-gradient-to-r from-[#0060aa] to-[#ff8b12] hover:from-[#005291] hover:to-[#e0770b] shadow-sm transition-all"
+              >
+                <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Talk to Advisor</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Structured 6-Category Navigator */}
+          <div className="px-3.5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200/70 dark:border-white/10 bg-slate-50/40 dark:bg-white/[0.01]">
+            {!selectedCategory ? (
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">
+                  Select a category
+                </p>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-2.5">
+                  {PARENT_ASSISTANT_CATEGORIES.map((category) => {
+                    const Icon = CATEGORY_ICONS[category.id]
+                    const isOrange = category.accent === "orange"
+                    return (
+                      <button
+                        key={category.id}
+                        type="button"
+                        onClick={() => setSelectedCategoryId(category.id)}
+                        className="group text-left rounded-xl p-2.5 sm:p-3 bg-white dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/10 hover:border-[#0060aa]/50 dark:hover:border-[#ff8b12]/50 hover:shadow-sm transition-all cursor-pointer flex items-center gap-2.5 min-w-0"
+                      >
+                        <div
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                            isOrange
+                              ? "bg-[#ff8b12]/10 text-[#e0770b] dark:bg-[#ff8b12]/15 dark:text-[#ff9d3b]"
+                              : "bg-[#0060aa]/10 text-[#0060aa] dark:bg-[#0060aa]/20 dark:text-[#60a5fa]"
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" aria-hidden="true" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug break-words">
+                            {category.title}
+                          </div>
+                          <div className="hidden sm:block text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            {category.description}
+                          </div>
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategoryId(null)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-[#0060aa] dark:text-[#60a5fa] bg-[#0060aa]/10 dark:bg-[#0060aa]/20 hover:bg-[#0060aa]/15 transition-colors cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>All Categories</span>
+                  </button>
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                    {selectedCategory.title}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {selectedCategory.questions.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={isTyping}
+                      onClick={() => handleSend(item.question)}
+                      className="w-full text-left px-3 py-2.5 rounded-xl text-xs sm:text-[13px] font-medium leading-snug bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/10 text-slate-800 dark:text-slate-200 hover:border-[#0060aa]/50 dark:hover:border-[#ff8b12]/50 hover:bg-blue-50/40 dark:hover:bg-white/[0.08] transition-all cursor-pointer flex items-center justify-between gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <span className="whitespace-normal break-words">{item.question}</span>
+                      <ChevronRight
+                        className="w-3.5 h-3.5 shrink-0 text-slate-400 dark:text-slate-500"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Conversation Thread */}
+          <div
+            ref={chatContainerRef}
+            aria-live="polite"
+            className="flex-1 min-h-[200px] max-h-[340px] sm:max-h-[380px] overflow-y-auto px-3.5 sm:px-6 py-4 space-y-4 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800 scrollbar-track-transparent"
+          >
+            {messages.map((msg, i) => {
+              const isUser = msg.role === "user"
+              return (
+                <div
+                  key={i}
+                  className={`flex items-start gap-2.5 sm:gap-3.5 ${
+                    isUser ? "justify-end" : "justify-start"
+                  }`}
+                >
+                  {!isUser && (
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-[#0060aa]/10 dark:bg-[#0060aa]/20 border border-[#0060aa]/20 dark:border-[#60a5fa]/30 flex items-center justify-center mt-0.5 text-[#0060aa] dark:text-[#60a5fa]">
+                      <Bot className="w-4 h-4" aria-hidden="true" />
+                    </div>
+                  )}
+
+                  <div
+                    className={`max-w-[88%] sm:max-w-[78%] rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3.5 ${
+                      isUser
+                        ? "bg-[#0060aa] text-white rounded-tr-sm shadow-sm dark:bg-[#0060aa]/85 dark:border dark:border-blue-400/30"
+                        : "bg-slate-50 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 text-slate-800 dark:text-slate-200 rounded-tl-sm"
+                    }`}
+                  >
+                    <p
+                      className={`text-[13.5px] sm:text-[15px] font-normal leading-relaxed whitespace-pre-wrap break-words ${
+                        isUser ? "text-white" : "text-slate-700 dark:text-slate-200"
+                      }`}
+                    >
+                      {isUser ? msg.content : renderFormattedText(msg.content)}
+                    </p>
+
+                    {!isUser && msg.action && (
+                      <div className="mt-2.5 pt-2 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap gap-2">
+                        {msg.action.external ? (
+                          <a
+                            href={msg.action.href}
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#ff8b12]/15 text-[#c2410c] dark:bg-[#ff8b12]/20 dark:text-[#ff9d3b] hover:bg-[#ff8b12]/25 transition-colors"
+                          >
+                            <Phone className="w-3 h-3" aria-hidden="true" />
+                            <span>{msg.action.label}</span>
+                          </a>
+                        ) : (
+                          <Link
+                            href={msg.action.href}
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-[#0060aa]/10 text-[#0060aa] dark:bg-[#0060aa]/25 dark:text-[#60a5fa] hover:bg-[#0060aa]/20 transition-colors"
+                          >
+                            <span>{msg.action.label}</span>
+                            <ChevronRight className="w-3 h-3" aria-hidden="true" />
+                          </Link>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {isUser && (
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-[#ff8b12]/15 dark:bg-[#ff8b12]/20 border border-[#ff8b12]/30 flex items-center justify-center mt-0.5 text-[#c2410c] dark:text-[#ff9d3b]">
+                      <User className="w-4 h-4" aria-hidden="true" />
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+
+            {isTyping && (
+              <div className="flex items-start gap-2.5 sm:gap-3.5">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-[#0060aa]/10 dark:bg-[#0060aa]/20 border border-[#0060aa]/20 dark:border-[#60a5fa]/30 flex items-center justify-center mt-0.5 text-[#0060aa] dark:text-[#60a5fa]">
+                  <Bot className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div className="bg-slate-50 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 rounded-2xl rounded-tl-sm px-4 py-3.5 flex items-center gap-1.5">
+                  <span className="w-2 h-2 bg-[#0060aa] dark:bg-[#60a5fa] rounded-full animate-bounce-dot-1" />
+                  <span className="w-2 h-2 bg-[#0060aa] dark:bg-[#60a5fa] rounded-full animate-bounce-dot-2" />
+                  <span className="w-2 h-2 bg-[#ff8b12] dark:bg-[#ff9d3b] rounded-full animate-bounce-dot-3" />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Follow-up Bar & Accessible Input */}
+          <div className="p-3.5 sm:p-4 bg-slate-50/70 dark:bg-white/[0.02] border-t border-slate-200/70 dark:border-white/10">
+            {(followUpQuestions.length > 0 || selectedCategoryId !== null) && (
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-3">
+                {selectedCategoryId !== null && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategoryId(null)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold text-[#0060aa] dark:text-[#60a5fa] bg-[#0060aa]/10 dark:bg-[#0060aa]/20 hover:bg-[#0060aa]/15 transition-colors cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3 h-3" aria-hidden="true" />
+                    <span>Categories</span>
+                  </button>
+                )}
+
+                {followUpQuestions.map((question) => (
+                  <button
+                    key={question}
+                    type="button"
+                    disabled={isTyping}
+                    onClick={() => handleSend(question)}
+                    className="px-3 py-1.5 rounded-full text-xs font-medium text-left whitespace-normal break-words text-slate-700 dark:text-slate-200 bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:border-[#0060aa]/45 dark:hover:border-[#ff8b12]/45 hover:bg-slate-100/70 dark:hover:bg-white/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-xs cursor-pointer"
+                  >
+                    {question}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <form
+              ref={inputFormRef}
               onSubmit={(e) => {
                 e.preventDefault()
                 handleSend(inputVal)
@@ -206,28 +407,28 @@ export default function InteractiveChatDemo({ id = "ask-ai" }: InteractiveChatDe
               className="relative flex items-center"
             >
               <label htmlFor="interactive-chat-input" className="sr-only">
-                Message the AI assistant
+                Ask a parent question about SKILLYUG
               </label>
-              <input 
+              <input
                 id="interactive-chat-input"
-                type="text" 
+                type="text"
                 value={inputVal}
                 onChange={(e) => setInputVal(e.target.value)}
-                placeholder="Message the AI..."
+                onFocus={handleInputFocus}
+                placeholder="Ask about curriculum, fees, timings, or admission..."
                 disabled={isTyping}
-                className="w-full bg-white/70 dark:bg-[#0a0f1c]/70 border border-slate-200/60 dark:border-white/10 rounded-xl py-4 pl-4 pr-14 text-slate-800 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#ff8b12] focus:ring-1 focus:ring-[#ff8b12]/25 shadow-sm transition-all disabled:opacity-50"
+                className="w-full bg-white dark:bg-[#0f172a] border border-slate-300/80 dark:border-white/15 rounded-xl py-3 pl-3.5 sm:pl-4 pr-14 text-base sm:text-sm font-normal text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#0060aa] dark:focus:border-[#ff8b12] focus:ring-2 focus:ring-[#0060aa]/15 dark:focus:ring-[#ff8b12]/20 shadow-xs transition-all disabled:opacity-50"
               />
-              <button 
+              <button
                 type="submit"
                 disabled={!inputVal.trim() || isTyping}
                 aria-label="Send message"
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-gradient-to-r from-[#0060aa] to-[#ff8b12] hover:from-[#005291] hover:to-[#e0770b] rounded-lg flex items-center justify-center text-white disabled:opacity-50 transition-all shadow-md cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 bg-gradient-to-r from-[#0060aa] to-[#ff8b12] hover:from-[#005291] hover:to-[#e0770b] rounded-lg flex items-center justify-center text-white disabled:opacity-45 transition-all shadow-sm cursor-pointer"
               >
                 <Send className="w-4 h-4" aria-hidden="true" />
               </button>
             </form>
           </div>
-
         </div>
       </div>
     </section>
