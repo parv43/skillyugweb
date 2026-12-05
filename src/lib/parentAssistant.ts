@@ -38,6 +38,9 @@ export interface AssistantReply {
 
 export const ADVISOR_PHONE = "7817831143"
 export const ADVISOR_TEL_HREF = `tel:${ADVISOR_PHONE}`
+export const COUNSELLOR_FOLLOW_UP = "Connect directly with our counsellor for assistance"
+const GENERAL_ASSISTANCE_NOTE =
+  "Have another question? Connect directly with our counsellor for assistance."
 
 export const PARENT_ASSISTANT_CATEGORIES: AssistantCategory[] = [
   {
@@ -51,7 +54,7 @@ export const PARENT_ASSISTANT_CATEGORIES: AssistantCategory[] = [
         id: "curr-what-learn",
         question: "What will my child learn?",
         answer:
-          "Students learn across five structured areas designed for Classes 5–9:\n\n1. Artificial Intelligence & AI Tools — understand AI and use tools effectively and responsibly.\n2. Python Programming & Libraries — learn coding fundamentals, logical thinking, and useful Python libraries.\n3. Machine Learning Fundamentals — understand how machines learn from data and recognize patterns.\n4. Web Development — learn how websites are designed, developed, and brought to life.\n5. Automation & Practical Projects — explore automation workflows and apply learning hands-on.",
+          `Students learn across five structured areas designed for Classes 5–9:\n\n1. Artificial Intelligence & AI Tools — understand AI and use tools effectively and responsibly.\n2. Python Programming & Libraries — learn coding fundamentals, logical thinking, and useful Python libraries.\n3. Machine Learning Fundamentals — understand how machines learn from data and recognize patterns.\n4. Web Development — learn how websites are designed, developed, and brought to life.\n5. Automation & Practical Projects — explore automation workflows and apply learning hands-on.\n\n${GENERAL_ASSISTANCE_NOTE}`,
         followUpIds: ["curr-classes", "curr-projects"],
         action: { label: "View Learning Areas", href: "/#what-they-learn" },
       },
@@ -82,30 +85,30 @@ export const PARENT_ASSISTANT_CATEGORIES: AssistantCategory[] = [
     id: "fees",
     title: "Fees & Payment",
     shortLabel: "Fees",
-    description: "Pricing from ₹5,000 & options",
+    description: "₹5,000 fee & free demo first",
     accent: "orange",
     questions: [
       {
         id: "fee-course",
         question: "What is the course fee?",
         answer:
-          "Programme pricing starts from ₹5,000, with full programme fee options up to ₹10,000 depending on the applicable batch plan or eligible promo code on the booking page. Families can also begin seat reservation at ₹1,500 on /book-slot or speak with our advisor to confirm the exact payable fee.",
-        followUpIds: ["fee-start-5000", "fee-options"],
-        action: { label: "View Booking Page", href: "/book-slot" },
+          `Our programme fee is **₹5,000**. You can first attend a **free demo** to understand the learning experience and then decide whether you'd like to enrol.\n\n${GENERAL_ASSISTANCE_NOTE}`,
+        followUpIds: ["adm-demo", "fee-options"],
+        action: { label: "Talk to Advisor", href: ADVISOR_TEL_HREF, external: true },
       },
       {
         id: "fee-start-5000",
         question: "Does the programme start from ₹5,000?",
         answer:
-          "Yes, programme pricing starts from ₹5,000. Our admissions advisor can walk you through the exact applicable fee structure and current batch details before you reserve a seat.",
-        followUpIds: ["fee-additional", "adm-advisor"],
+          `Yes, the programme fee is **₹5,000** for the learning programme. You can also attend a **free demo** first before proceeding with enrolment.\n\n${GENERAL_ASSISTANCE_NOTE}`,
+        followUpIds: ["fee-additional", "adm-demo"],
         action: { label: "Talk to Advisor", href: ADVISOR_TEL_HREF, external: true },
       },
       {
         id: "fee-additional",
         question: "Are there any additional charges?",
         answer:
-          "There are no hidden syllabus charges inside the portal. To verify exact payable fees and payment details for an upcoming batch, please confirm directly with our admissions advisor.",
+          `The programme fee is **₹5,000** with a **free demo** available first. For any specific fee or batch clarification questions, please connect directly with our counsellor.\n\n${GENERAL_ASSISTANCE_NOTE}`,
         followUpIds: ["fee-options", "adm-advisor"],
         action: { label: "Talk to Advisor", href: ADVISOR_TEL_HREF, external: true },
       },
@@ -113,9 +116,9 @@ export const PARENT_ASSISTANT_CATEGORIES: AssistantCategory[] = [
         id: "fee-options",
         question: "What payment options are available?",
         answer:
-          "Online enrollment on the Book Slot page is processed via Razorpay, supporting full enrollment or a ₹1,500 seat reservation option. For exact payment options or assistance, our advisor is happy to help.",
-        followUpIds: ["adm-enroll", "adm-advisor"],
-        action: { label: "Go to Enrollment", href: "/book-slot" },
+          `You can begin by attending a **free demo** first, and interested parents can then proceed with enrolment at the **₹5,000** programme fee. For payment-related clarification or assistance, please connect directly with our counsellor.\n\n${GENERAL_ASSISTANCE_NOTE}`,
+        followUpIds: ["adm-demo", "adm-advisor"],
+        action: { label: "Talk to Advisor", href: ADVISOR_TEL_HREF, external: true },
       },
     ],
   },
@@ -137,15 +140,15 @@ export const PARENT_ASSISTANT_CATEGORIES: AssistantCategory[] = [
         id: "sched-next-batch",
         question: "When will the next batch start?",
         answer:
-          "All upcoming batches follow our **9 PM–10 PM** timing. Because cohort start dates are scheduled per intake, please connect with an advisor directly so we can share the exact confirmed start date for the next batch.",
-        followUpIds: ["adm-seats", "adm-advisor"],
+          `All upcoming batches follow our **9 PM–10 PM** timing. Because cohort start dates are scheduled per intake, please connect with our counsellor directly so we can confirm the next batch start date for you.\n\n${GENERAL_ASSISTANCE_NOTE}`,
+        followUpIds: ["adm-demo", "adm-advisor"],
         action: { label: "Talk to Advisor", href: ADVISOR_TEL_HREF, external: true },
       },
       {
         id: "sched-count",
         question: "How many classes will there be?",
         answer:
-          "The exact class count and full cohort calendar are confirmed per upcoming batch intake rather than fixed in advance here. Please speak with our advisor to receive the confirmed session plan for the next **9 PM–10 PM** batch.",
+          `The exact class count and full cohort calendar are confirmed per upcoming batch intake rather than fixed in advance here. Please speak with our counsellor to receive the confirmed session schedule for the next **9 PM–10 PM** batch.\n\n${GENERAL_ASSISTANCE_NOTE}`,
         followUpIds: ["sched-length", "sched-next-batch"],
         action: { label: "Talk to Advisor", href: ADVISOR_TEL_HREF, external: true },
       },
@@ -169,7 +172,7 @@ export const PARENT_ASSISTANT_CATEGORIES: AssistantCategory[] = [
         id: "ment-teachers",
         question: "Who teaches the students?",
         answer:
-          "Live classes are taught by SKILLYUG instructors and mentors who guide students step by step from AI concepts to Python coding and project building. Please connect with an advisor if you would like details on the assigned mentor for an upcoming batch.",
+          `Live classes are taught by SKILLYUG instructors and mentors who guide students step by step from AI concepts to Python coding and project building. Please connect with our counsellor if you would like details for an upcoming batch.\n\n${GENERAL_ASSISTANCE_NOTE}`,
         followUpIds: ["ment-attention", "adm-demo"],
         action: { label: "Talk to Advisor", href: ADVISOR_TEL_HREF, external: true },
       },
@@ -184,8 +187,9 @@ export const PARENT_ASSISTANT_CATEGORIES: AssistantCategory[] = [
         id: "ment-progress",
         question: "Can parents track their child's progress?",
         answer:
-          "Yes. Enrolled students and parents can view session progress, upcoming schedule updates, and class recordings inside the My Batch portal, and you can reach our support team or advisor anytime for direct updates.",
+          `Yes. Enrolled students and parents can view session progress, upcoming schedule updates, and class recordings inside the My Batch portal, and you can reach our counsellor anytime for direct updates.\n\n${GENERAL_ASSISTANCE_NOTE}`,
         followUpIds: ["ment-missed", "adm-advisor"],
+        action: { label: "Talk to Advisor", href: ADVISOR_TEL_HREF, external: true },
       },
       {
         id: "ment-missed",
@@ -228,7 +232,7 @@ export const PARENT_ASSISTANT_CATEGORIES: AssistantCategory[] = [
         id: "out-skills",
         question: "What skills will they develop?",
         answer:
-          "Students develop responsible AI tool usage, structured logical thinking, introductory Python programming, an understanding of how Machine Learning works with data and patterns, foundational Web Development skills, and practical project confidence.",
+          `Students develop responsible AI tool usage, structured logical thinking, introductory Python programming, an understanding of how Machine Learning works with data and patterns, foundational Web Development skills, and practical project confidence.\n\n${GENERAL_ASSISTANCE_NOTE}`,
         followUpIds: ["adm-demo", "fee-course"],
       },
     ],
@@ -237,40 +241,40 @@ export const PARENT_ASSISTANT_CATEGORIES: AssistantCategory[] = [
     id: "admissions",
     title: "Admission & Demo",
     shortLabel: "Admission",
-    description: "Demo booking, seats & enrollment",
+    description: "Free demo, seats & enrolment",
     accent: "orange",
     questions: [
       {
         id: "adm-demo",
         question: "How can I book a demo?",
         answer:
-          "To book a demo or counseling call for your child, tap **Talk to Advisor** to call **7817831143** or send us a quick message in the Contact section on this page. Our team will help you schedule the next available demo session.",
-        followUpIds: ["adm-advisor", "adm-enroll"],
+          `You can attend a **free demo** first to understand the learning experience before deciding to enrol at the **₹5,000** programme fee. Tap **Talk to Advisor** to call **7817831143** or use the Contact section on this page to schedule your free demo.\n\n${GENERAL_ASSISTANCE_NOTE}`,
+        followUpIds: ["fee-course", "adm-advisor"],
         action: { label: "Talk to Advisor", href: ADVISOR_TEL_HREF, external: true },
       },
       {
         id: "adm-enroll",
         question: "How do I enrol my child?",
         answer:
-          "You can enroll online via our **Book Slot** page—sign in, enter student and parent details (Classes 5–9), and complete payment securely through Razorpay. If you prefer confirmation before enrolling, speak with our advisor first.",
-        followUpIds: ["fee-course", "adm-seats"],
-        action: { label: "Book Your Seat", href: "/book-slot" },
+          `You can start by attending a **free demo** first, and interested parents can then proceed with enrolment at the **₹5,000** programme fee. Connect directly with our counsellor at **7817831143** for step-by-step enrolment guidance.\n\n${GENERAL_ASSISTANCE_NOTE}`,
+        followUpIds: ["adm-demo", "fee-course"],
+        action: { label: "Talk to Advisor", href: ADVISOR_TEL_HREF, external: true },
       },
       {
         id: "adm-advisor",
         question: "How can I speak to an advisor?",
         answer:
-          "You can call our admissions advisor directly at **7817831143** (Monday–Friday, 9:00 AM–6:00 PM IST) using the **Talk to Advisor** button right in this assistant, or submit your details in the Contact form below.",
-        followUpIds: ["adm-demo", "sched-next-batch"],
-        action: { label: "Call 7817831143", href: ADVISOR_TEL_HREF, external: true },
+          "You can connect directly with our counsellor/advisor at **7817831143** (Monday–Friday, 9:00 AM–6:00 PM IST) using the **Talk to Advisor** button right here, or submit your enquiry in the Contact section below.",
+        followUpIds: ["adm-demo", "fee-course"],
+        action: { label: "Talk to Advisor", href: ADVISOR_TEL_HREF, external: true },
       },
       {
         id: "adm-seats",
         question: "Are seats currently available?",
         answer:
-          "Seat availability updates dynamically as families enroll and is not shown as a live counter here. Please contact our advisor at **7817831143** to confirm live seat availability for the upcoming **9 PM–10 PM** batch.",
-        followUpIds: ["adm-enroll", "adm-advisor"],
-        action: { label: "Check With Advisor", href: ADVISOR_TEL_HREF, external: true },
+          `Seat availability changes live per intake and is not displayed as a live count here. Please contact our counsellor at **7817831143** to check live seat availability for the next **9 PM–10 PM** batch.\n\n${GENERAL_ASSISTANCE_NOTE}`,
+        followUpIds: ["adm-demo", "adm-advisor"],
+        action: { label: "Talk to Advisor", href: ADVISOR_TEL_HREF, external: true },
       },
     ],
   },
@@ -288,11 +292,15 @@ const QUESTION_BY_ID: Record<string, { categoryId: CategoryId; item: AssistantQu
   )
 
 function resolveFollowUpQuestions(ids?: string[], excludeQuestion?: string): string[] {
-  if (!ids || ids.length === 0) return []
-  return ids
+  const mapped = (ids || [])
     .map((id) => QUESTION_BY_ID[id]?.item.question)
     .filter((q): q is string => Boolean(q) && q !== excludeQuestion)
-    .slice(0, 2)
+
+  const unique = Array.from(new Set(mapped)).slice(0, 1)
+  if (!unique.includes(COUNSELLOR_FOLLOW_UP)) {
+    unique.push(COUNSELLOR_FOLLOW_UP)
+  }
+  return unique
 }
 
 function buildReplyFromQuestion(
@@ -312,6 +320,17 @@ export function matchParentAssistantResponse(
   activeCategoryId?: CategoryId | null
 ): AssistantReply {
   const normalized = rawInput.trim().toLowerCase()
+
+  // 0. General counsellor assistance option
+  if (
+    normalized === COUNSELLOR_FOLLOW_UP.toLowerCase() ||
+    normalized.includes("counsellor") ||
+    normalized.includes("counselor") ||
+    normalized.includes("another question")
+  ) {
+    const entry = QUESTION_BY_ID["adm-advisor"]
+    return buildReplyFromQuestion(entry.categoryId, entry.item)
+  }
 
   // 1. Exact curated question match
   for (const category of PARENT_ASSISTANT_CATEGORIES) {
@@ -412,7 +431,8 @@ export function matchParentAssistantResponse(
     normalized.includes("additional charge") ||
     normalized.includes("hidden") ||
     normalized.includes("extra fee") ||
-    normalized.includes("extra charge")
+    normalized.includes("extra charge") ||
+    normalized.includes("upgrade")
   ) {
     const entry = QUESTION_BY_ID["fee-additional"]
     return buildReplyFromQuestion(entry.categoryId, entry.item)
@@ -420,6 +440,7 @@ export function matchParentAssistantResponse(
 
   if (
     normalized.includes("installment") ||
+    normalized.includes("instalment") ||
     normalized.includes("payment") ||
     normalized.includes("razorpay") ||
     normalized.includes("upi") ||
@@ -565,13 +586,13 @@ export function matchParentAssistantResponse(
     }
   }
 
-  // 4. Honest fallback directing to categories or advisor
+  // 4. Honest fallback directing to categories or counsellor
   return {
     answer:
-      "I can help with questions about SKILLYUG's curriculum (Classes 5–9), fees starting from ₹5,000, upcoming 9 PM–10 PM batch timings, mentorship, projects, or admissions. Select a topic above or connect directly with our advisor at **7817831143** for personalized guidance.",
+      `I can help with questions about SKILLYUG's Classes 5–9 programme—including our **free demo**, the **₹5,000** programme fee, upcoming **9 PM–10 PM** batch timings, mentorship, projects, or admissions.\n\n${GENERAL_ASSISTANCE_NOTE}`,
     followUpQuestions: [
-      "What will my child learn?",
-      "What are the class timings?",
+      "What is the course fee?",
+      COUNSELLOR_FOLLOW_UP,
     ],
     action: { label: "Talk to Advisor", href: ADVISOR_TEL_HREF, external: true },
   }

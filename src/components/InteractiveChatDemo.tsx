@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 import {
   ADVISOR_TEL_HREF,
+  COUNSELLOR_FOLLOW_UP,
   PARENT_ASSISTANT_CATEGORIES,
   matchParentAssistantResponse,
   type AssistantAction,
@@ -49,13 +50,14 @@ const INITIAL_MESSAGES: ChatMessage[] = [
   {
     role: "assistant",
     content:
-      "Welcome! Ask anything about SKILLYUG's Classes 5–9 programme—covering **curriculum**, **fees starting from ₹5,000**, **9 PM–10 PM** batch timings, **mentorship**, **projects**, or **admissions**. Pick a category above or type a question below.",
+      "Welcome! Ask anything about SKILLYUG's Classes 5–9 programme—including our **free demo**, **₹5,000 programme fee**, **9 PM–10 PM** batch timings, **mentorship**, **projects**, or **admissions**. Pick a category above or type a question below.",
   },
 ]
 
 const INITIAL_FOLLOW_UPS = [
   "What will my child learn?",
   "What is the course fee?",
+  COUNSELLOR_FOLLOW_UP,
 ]
 
 function renderFormattedText(content: string) {
