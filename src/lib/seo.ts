@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import type { BlogPost } from "@/lib/blogData"
 import { homeFaqItems } from "@/lib/homeFaq"
-import { FULL_BOOK_SLOT_AMOUNT_RUPEES } from "@/lib/pricing"
 
 export const siteConfig = {
   name: "Skillyug",
@@ -9,7 +8,7 @@ export const siteConfig = {
   url: "https://www.skillyugedu.com",
   locale: "en_IN",
   description:
-    "Skillyug helps Class 5–9 students learn ChatGPT, Canva AI, Gamma, and real project workflows through a hands-on AI bootcamp in India.",
+    "Skillyug helps Class 5–9 students learn AI & AI tools, Python programming, Machine Learning fundamentals, web development, and hands-on projects in India.",
   ogImagePath: "/opengraph-image",
   email: "contact@skillyugedu.com",
   phone: "7817831143",
@@ -114,10 +113,10 @@ export function getOrganizationSchema() {
       {
         "@type": "EducationalOrganization",
         "@id": absoluteUrl("/#educational-organization"),
-        name: "Skillyug AI Bootcamp",
+        name: "Skillyug",
         url: siteConfig.url,
         description:
-          "Skillyug runs a structured AI bootcamp for Class 5–9 students in India, covering practical AI tools, project workflows, and guided prompt practice.",
+          "Skillyug runs a structured learning programme for Class 5–9 students in India, covering Artificial Intelligence & AI Tools, Python Programming & Libraries, Machine Learning Fundamentals, Web Development, and Automation & Practical Projects.",
         parentOrganization: {
           "@id": absoluteUrl("/#organization"),
         },
@@ -125,9 +124,9 @@ export function getOrganizationSchema() {
       {
         "@type": "Course",
         "@id": absoluteUrl("/#ai-bootcamp-course"),
-        name: "Skillyug AI Bootcamp for Students",
+        name: "Skillyug AI, Python & Machine Learning Programme",
         description:
-          "A hands-on AI bootcamp for Class 5–9 students covering ChatGPT, Canva AI, Gamma, research workflows, and real project building.",
+          "A hands-on learning programme for Class 5–9 students covering AI tools, Python programming, Machine Learning fundamentals, web development, and automation projects.",
         provider: {
           "@id": absoluteUrl("/#educational-organization"),
         },
@@ -139,20 +138,19 @@ export function getOrganizationSchema() {
           audienceType: "Class 5 to Class 9 students in India",
         },
         teaches: [
-          "ChatGPT for students",
-          "Canva AI",
-          "Gamma AI",
-          "Prompt engineering",
-          "AI-powered research",
-          "Project presentation skills",
+          "Artificial Intelligence & AI Tools",
+          "Python Programming & Libraries",
+          "Machine Learning Fundamentals",
+          "Web Development",
+          "Automation & Practical Projects",
         ],
         offers: {
           "@type": "Offer",
-          price: String(FULL_BOOK_SLOT_AMOUNT_RUPEES),
+          price: "5000",
           priceCurrency: "INR",
           availability: "https://schema.org/InStock",
-          url: absoluteUrl("/book-slot"),
-          category: "Bootcamp Spot Booking",
+          url: absoluteUrl("/#ask-ai"),
+          category: "Educational Programme",
         },
       },
       {

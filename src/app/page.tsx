@@ -19,9 +19,9 @@ const ContactUs = dynamic(() => import("@/components/ContactUs"))
 
 export const metadata: Metadata = {
   ...createMetadata({
-    title: "AI Education Bootcamp for Students in Classes 5–9",
+    title: "AI, Python & Machine Learning Programme for Classes 5–9",
     description:
-      "Skillyug helps Class 5–9 students learn ChatGPT, Canva AI, Gamma, and real project workflows through a hands-on AI bootcamp. Reserve your bootcamp spot today.",
+      "Skillyug helps Class 5–9 students learn AI & AI tools, Python programming, Machine Learning fundamentals, web development, and hands-on projects. Start with a free demo.",
   }),
 }
 
@@ -62,8 +62,9 @@ export default function Home() {
       <Navbar />
       <PaymentSupportNotice />
       <h1 className="sr-only">
-        AI education bootcamp for students in Classes 5 to 9 with ChatGPT,
-        Canva AI, Gamma, project skills, and a ₹10,000 bootcamp spot booking.
+        Skillyug AI, Python programming, Machine Learning fundamentals, web
+        development, and automation programme for students in Classes 5 to 9.
+        Start with a free demo session.
       </h1>
       <HeroSection />
       

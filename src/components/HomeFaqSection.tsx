@@ -11,10 +11,10 @@ export default function HomeFaqSection() {
           Quick FAQ
         </span>
         <h3 className="mt-5 text-2xl md:text-3xl font-black text-slate-900 dark:text-white">
-          Answers Parents Usually Need Before Booking
+          Answers Parents Usually Need Before Enrolling
         </h3>
         <p className="mt-3 text-sm md:text-base text-slate-600 dark:text-slate-400">
-          Use the chat for instant questions, and use these stable answers for the basics.
+          Use the assistant above for quick answers, or browse these essentials. Have other questions? Connect directly with our counsellor.
         </p>
       </div>
 
@@ -29,23 +29,43 @@ export default function HomeFaqSection() {
               <span>{item.question}</span>
               <span className="text-blue-600 dark:text-blue-400 transition-transform group-open:rotate-45">+</span>
             </summary>
-            <div className="mt-4 border-t border-slate-200/80 pt-4 text-sm leading-relaxed text-slate-600 dark:border-white/5 dark:text-slate-350">
+            <div className="mt-4 border-t border-slate-200/80 pt-4 text-sm leading-relaxed text-slate-600 dark:border-white/5 dark:text-slate-300">
               <p>{item.answer}</p>
               {item.href && item.linkLabel ? (
-                <Link
-                  href={item.href}
-                  className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-600 dark:text-blue-400 transition-colors hover:text-blue-750 dark:hover:text-blue-300"
-                >
-                  {item.linkLabel}
-                  <span aria-hidden="true">→</span>
-                </Link>
+                item.href.startsWith("tel:") ? (
+                  <a
+                    href={item.href}
+                    className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-600 dark:text-blue-400 transition-colors hover:text-blue-700 dark:hover:text-blue-300"
+                  >
+                    {item.linkLabel}
+                    <span aria-hidden="true">→</span>
+                  </a>
+                ) : (
+                  <Link
+                    href={item.href}
+                    className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-600 dark:text-blue-400 transition-colors hover:text-blue-700 dark:hover:text-blue-300"
+                  >
+                    {item.linkLabel}
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                )
               ) : null}
             </div>
           </details>
         ))}
       </div>
 
-      <div className="mt-8 border-t border-slate-100 dark:border-white/5 pt-6">
+      <div className="mt-8 border-t border-slate-100 dark:border-white/5 pt-6 text-center">
+        <p className="mb-5 text-sm text-slate-600 dark:text-slate-300">
+          Have another question?{" "}
+          <a
+            href="tel:7817831143"
+            className="font-semibold text-[#0060aa] dark:text-[#ff9d3b] hover:underline"
+          >
+            Connect directly with our counsellor (7817831143)
+          </a>{" "}
+          for assistance.
+        </p>
         <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-slate-400 dark:text-slate-500">
           Popular Guides
         </p>
